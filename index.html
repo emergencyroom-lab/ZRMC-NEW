@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zamboanga Regional Medical Center - Hospital Monitoring Dashboard</title>
+  <link rel="stylesheet" href="./styles.css">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js for data visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Gateway screen (Login / Choice) -->
+  <div id="gateway-screen" class="gateway-container no-print">
+    <!-- Login Box -->
+    <div id="login-box" class="auth-panel">
+      <div class="auth-logo">
+        <i class="fas fa-hospital-symbol"></i>
+        <h1>ZRMC <span>Monitoring Portal</span></h1>
+      </div>
+      <p class="auth-subtitle">Zamboanga Regional Medical Center Operations</p>
+      
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <div class="input-container">
+            <i class="fas fa-user"></i>
+            <input type="text" id="login-username" class="form-input" placeholder="Username (e.g. admin)" required>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <div class="input-container">
+            <i class="fas fa-lock"></i>
+            <input type="password" id="login-password" class="form-input" placeholder="Password (e.g. password)" required>
+          </div>
+        </div>
+        
+        <button type="submit" class="btn">
+          <i class="fas fa-sign-in-alt"></i> Access Secure Portal
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard Application Workspace Screen -->
+  <div id="app-screen" class="app-container" style="display: none;">
+    <!-- Top Header -->
+    <header class="app-header no-print">
+      <div class="logo-section">
+        <i class="fas fa-hospital-symbol"></i>
+        <h1>Zamboanga Regional Medical Center</h1>
+        <span class="badge badge-clinical">Operations Control</span>
+      </div>
+
+      <!-- Live Clock, Temp Forecast & Weather Advisory Widget -->
+      <div class="header-telemetry-info">
+        <div id="live-clock" class="telemetry-badge">
+          <i class="far fa-clock"></i> <span id="header-time-date">Loading time...</span>
+        </div>
+        <div id="forecast-temp-widget" class="telemetry-badge">
+          <i class="fas fa-thermometer-half"></i> <span>Zamboanga:</span> <span id="header-current-temp">--°C</span> | Forecast: <span id="header-forecast-temp">--°C</span>
+        </div>
+        <div id="weather-report-widget" class="telemetry-badge">
+          <i class="fas fa-cloud-sun"></i> <span>Weather:</span> <span id="header-weather-report" style="font-weight: 600;">--</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Print Button for Admin -->
+        <button id="admin-print-btn" class="btn btn-secondary btn-small" style="display: none;" title="Print Daily Report">
+          <i class="fas fa-print"></i> Print Report
+        </button>
+        <!-- Theme Toggle -->
+        <button id="theme-toggle-btn" class="theme-toggle" title="Toggle Light/Dark Theme">
+          <i class="fas fa-sun"></i>
+        </button>
+        <!-- User Info Badge & Log out -->
+        <div id="header-profile" class="flex items-center gap-3">
+          <!-- Populated dynamically via app.js -->
+        </div>
+      </div>
+    </header>
+
+    <!-- Tab navigation menu -->
+    <nav class="app-nav no-print" id="app-nav-menu">
+      <!-- Populated dynamically based on user role -->
+    </nav>
+
+    <!-- Print Header Only Visible when Printing -->
+    <div class="print-only print-header">
+      <h1>Zamboanga Regional Medical Center</h1>
+      <h2>Daily Operations Status Report</h2>
+      <p id="print-report-time"></p>
+    </div>
+
+    <!-- Content Workspace -->
+    <div class="main-wrapper">
+      <main class="app-content">
+
+        <!-- TAB 1: Clinical Command Center Dashboard -->
+        <section id="view-dashboard" class="tab-content active">
+          
+          <!-- New KPI Cards Row for Total View -->
+          <div class="grid-three-col" style="margin-bottom: 20px;">
+            <div class="card-glass kpi-card">
+              <div class="kpi-icon" style="color: var(--color-secondary);"><i class="fas fa-users"></i></div>
+              <div class="kpi-details">
+                <h3>Total Patients Admitted</h3>
+                <div class="kpi-val" id="kpi-total-patients">0</div>
+              </div>
+            </div>
+            <div class="card-glass kpi-card">
+              <div class="kpi-icon" style="color: var(--color-primary);"><i class="fas fa-user-nurse"></i></div>
+              <div class="kpi-details">
+                <h3>Total Staff On Duty</h3>
+                <div class="kpi-val" id="kpi-total-staff">0</div>
+              </div>
+            </div>
+            <div class="card-glass kpi-card">
+              <div class="kpi-icon" style="color: var(--color-accent);"><i class="fas fa-briefcase"></i></div>
+              <div class="kpi-details">
+                <h3>Office Staffing Roster</h3>
+                <div class="kpi-val" style="font-size: 1.1rem; line-height: 1.4;" id="kpi-offices-roster">
+                  <!-- Populated via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Emergency Code Status Panel -->
+          <div class="card-glass code-status-panel" id="emergency-code-panel">
+            <h3><i class="fas fa-exclamation-triangle"></i> Hospital Emergency Code Status</h3>
+            <div class="code-badges-container" id="dashboard-emergency-badges">
+              <!-- Rendered dynamically -->
+            </div>
+            <!-- Interactive trigger if permission allowed -->
+            <div class="code-edit-controls no-print" id="code-control-section" style="display: none;">
+              <label for="select-emergency-code">Update Emergency Code:</label>
+              <select id="select-emergency-code" class="form-input select-small">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Environmental & Weather Monitoring Control -->
+          <div class="card-glass temp-control-panel no-print" id="temp-control-section" style="display: none; margin-bottom: 20px;">
+            <h3><i class="fas fa-cloud-sun-rain"></i> Environmental Monitoring & Weather Advisory Editor</h3>
+            <div style="display: flex; gap: 15px; margin-top: 10px;">
+              <div class="form-group flex-1">
+                <label>Current Region Temp (°C)</label>
+                <input type="number" step="0.1" id="input-current-temp" class="form-input">
+              </div>
+              <div class="form-group flex-1">
+                <label>Forecasted Region Temp (°C)</label>
+                <input type="number" step="0.1" id="input-forecast-temp" class="form-input">
+              </div>
+              <div class="form-group flex-1">
+                <label>Weather Report / Advisory</label>
+                <input type="text" id="input-weather-report" class="form-input" style="padding-left: 14px;">
+              </div>
+              <button id="save-temp-btn" class="btn" style="align-self: flex-end; height: 42px;">Update Telemetry</button>
+            </div>
+          </div>
+
+          <!-- Utility & Supply Status Grid -->
+          <div class="grid-two-col" style="margin-bottom: 24px;">
+            <!-- Utility Infrastructure Status -->
+            <div class="card-glass">
+              <h3><i class="fas fa-cogs"></i> Utility Infrastructure Status</h3>
+              <p class="text-muted" style="font-size: 0.8rem; margin-bottom: 15px;">Real-time infrastructure system heartbeat.</p>
+              <div class="utilities-grid">
+                <div class="utility-card" id="card-util-power">
+                  <div class="util-header">
+                    <i class="fas fa-bolt"></i>
+                    <span>Power Grid</span>
+                  </div>
+                  <div class="util-status" id="status-util-power">--</div>
+                </div>
+                <div class="utility-card" id="card-util-water">
+                  <div class="util-header">
+                    <i class="fas fa-tint"></i>
+                    <span>Water Supply</span>
+                  </div>
+                  <div class="util-status" id="status-util-water">--</div>
+                </div>
+                <div class="utility-card" id="card-util-generator">
+                  <div class="util-header">
+                    <i class="fas fa-server"></i>
+                    <span>Generator</span>
+                  </div>
+                  <div class="util-status" id="status-util-generator">--</div>
+                </div>
+              </div>
+              
+              <!-- Interactive utility editor if permission allowed -->
+              <div class="utility-edit-section no-print" id="utility-edit-section" style="display: none; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border-color);">
+                <h4>Update Infrastructure Utilities:</h4>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                  <div class="flex-1">
+                    <label style="font-size:0.75rem;">Power Grid</label>
+                    <select id="edit-power-status" class="form-input select-small">
+                      <option value="Active">Active</option>
+                      <option value="Backup">Backup</option>
+                      <option value="Critical">Critical</option>
+                      <option value="Offline">Offline</option>
+                    </select>
+                  </div>
+                  <div class="flex-1">
+                    <label style="font-size:0.75rem;">Water Supply</label>
+                    <select id="edit-water-status" class="form-input select-small">
+                      <option value="Active">Active</option>
+                      <option value="Backup">Backup</option>
+                      <option value="Critical">Critical</option>
+                      <option value="Offline">Offline</option>
+                    </select>
+                  </div>
+                  <div class="flex-1">
+                    <label style="font-size:0.75rem;">Generator</label>
+                    <select id="edit-generator-status" class="form-input select-small">
+                      <option value="Active">Active</option>
+                      <option value="Backup">Backup</option>
+                      <option value="Critical">Critical</option>
+                      <option value="Offline">Offline</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="save-utilities-btn" class="btn" style="margin-top:10px; width:100%;">Save Utility Statuses</button>
+              </div>
+            </div>
+
+            <!-- Supply Chain & Inventory Status -->
+            <div class="card-glass">
+              <h3><i class="fas fa-boxes-stacked"></i> Supply Chain & Inventory Status</h3>
+              <p class="text-muted" style="font-size: 0.8rem; margin-bottom: 15px;">Global stock indicators across key departments.</p>
+              <div class="supplies-grid">
+                <div class="supply-card" id="card-supply-medical">
+                  <div class="supply-name">Medical Supply</div>
+                  <div class="supply-status" id="status-supply-medical">--</div>
+                </div>
+                <div class="supply-card" id="card-supply-medicine">
+                  <div class="supply-name">Medicine Supply</div>
+                  <div class="supply-status" id="status-supply-medicine">--</div>
+                </div>
+                <div class="supply-card" id="card-supply-dietary">
+                  <div class="supply-name">Dietary Supply</div>
+                  <div class="supply-status" id="status-supply-dietary">--</div>
+                </div>
+                <div class="supply-card" id="card-supply-oxygen">
+                  <div class="supply-name">Oxygen Supply</div>
+                  <div class="supply-status" id="status-supply-oxygen">--</div>
+                </div>
+                <div class="supply-card" id="card-supply-office">
+                  <div class="supply-name">Office Supply</div>
+                  <div class="supply-status" id="status-supply-office">--</div>
+                </div>
+                <div class="supply-card" id="card-supply-fuel">
+                  <div class="supply-name">Fuel Supply</div>
+                  <div class="supply-status" id="status-supply-fuel">--</div>
+                </div>
+              </div>
+
+              <!-- Interactive supply editor if permission allowed -->
+              <div class="supply-edit-section no-print" id="supply-edit-section" style="display: none; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border-color);">
+                <h4>Update Supplies Stock Levels:</h4>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px;">
+                  <div>
+                    <label style="font-size:0.75rem;">Medical Supply</label>
+                    <select id="edit-supply-medical" class="form-input select-small">
+                      <option value="Stable">Stable</option>
+                      <option value="Low">Low</option>
+                      <option value="Critical">Critical</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size:0.75rem;">Medicine Supply</label>
+                    <select id="edit-supply-medicine" class="form-input select-small">
+                      <option value="Stable">Stable</option>
+                      <option value="Low">Low</option>
+                      <option value="Critical">Critical</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size:0.75rem;">Dietary Supply</label>
+                    <select id="edit-supply-dietary" class="form-input select-small">
+                      <option value="Stable">Stable</option>
+                      <option value="Low">Low</option>
+                      <option value="Critical">Critical</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size:0.75rem;">Oxygen Supply</label>
+                    <select id="edit-supply-oxygen" class="form-input select-small">
+                      <option value="Stable">Stable</option>
+                      <option value="Low">Low</option>
+                      <option value="Critical">Critical</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size:0.75rem;">Office Supply</label>
+                    <select id="edit-supply-office" class="form-input select-small">
+                      <option value="Stable">Stable</option>
+                      <option value="Low">Low</option>
+                      <option value="Critical">Critical</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size:0.75rem;">Fuel Supply</label>
+                    <select id="edit-supply-fuel" class="form-input select-small">
+                      <option value="Stable">Stable</option>
+                      <option value="Low">Low</option>
+                      <option value="Critical">Critical</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="save-supplies-btn" class="btn" style="margin-top:10px; width:100%;">Save Inventory Statuses</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ward & Bed Analytics -->
+          <div class="card-glass" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+              <h3><i class="fas fa-bed"></i> Clinical Ward & Bed Analytics</h3>
+              <div id="clinical-staffing-total" class="badge badge-clinical" style="font-size: 0.9rem;">
+                Clinical Staff on Duty: <span id="staffing-total-count">0</span>
+              </div>
+            </div>
+            <div class="table-container">
+              <table class="analytics-table">
+                <thead>
+                  <tr>
+                    <th>Ward / Clinical Unit</th>
+                    <th>Operational Status</th>
+                    <th>Patients Admitted</th>
+                    <th>Bed Capacity</th>
+                    <th>Bed Occupancy Ratio</th>
+                    <th>Assigned active staff</th>
+                    <th class="no-print">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-wards-table-body">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Office Staffing & Operations Analytics -->
+          <div class="card-glass" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+              <h3><i class="fas fa-briefcase"></i> Office Staffing & Operations Analytics</h3>
+              <div id="office-staffing-total" class="badge" style="font-size: 0.9rem; background-color: rgba(139, 92, 246, 0.15); color: var(--color-accent); border-color: rgba(139, 92, 246, 0.3);">
+                Office Staff on Duty: <span id="office-staffing-total-count">0</span>
+              </div>
+            </div>
+            <div class="table-container">
+              <table class="analytics-table">
+                <thead>
+                  <tr>
+                    <th>Office / Support Department</th>
+                    <th>Operational Status</th>
+                    <th>Assigned active staff</th>
+                    <th class="no-print">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-offices-table-body">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="charts-grid no-print">
+            <div class="card-glass">
+              <div class="chart-header">
+                <h3 class="chart-title">Patient Beds Distribution vs Total Capacity</h3>
+              </div>
+              <div class="chart-container">
+                <canvas id="chart-census-dist"></canvas>
+              </div>
+            </div>
+
+            <div class="card-glass">
+              <div class="chart-header">
+                <h3 class="chart-title">Active Staffing Distribution</h3>
+              </div>
+              <div class="chart-container">
+                <canvas id="chart-triage-dist"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Bed Management Interactive View -->
+        <section id="view-beds" class="tab-content">
+          <div class="ward-selection-header">
+            <div>
+              <h2 style="font-size: 1.25rem; font-weight: 600;">Interactive Ward Bed Telemetry</h2>
+              <p class="text-muted" style="font-size: 0.85rem;">Clinical map and layout mapping.</p>
+            </div>
+            <!-- Wards Filter pills -->
+            <div class="ward-filter-pills no-print" id="ward-filter-container">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Wards layout map -->
+          <div class="ward-map-container" id="ward-map-grid">
+            <!-- Rendered via JS -->
+          </div>
+        </section>
+
+        <!-- TAB 3: Staff Workspace (Assigned Ward or Function Editor) -->
+        <section id="view-my-entity" class="tab-content">
+          <div class="ward-selection-header">
+            <div>
+              <h2 id="my-entity-title" style="font-size: 1.25rem; font-weight: 600;">My Assigned Clinical Workspace</h2>
+              <p id="my-entity-subtitle" class="text-muted" style="font-size: 0.85rem;">Interactive forms and controls for your assigned ward/office.</p>
+            </div>
+          </div>
+
+          <div class="grid-two-col">
+            <!-- Details Editor -->
+            <div class="card-glass">
+              <h3><i class="fas fa-edit"></i> Edit Operations & Census</h3>
+              <form id="my-entity-status-form" style="margin-top: 15px;">
+                <div class="form-group" id="my-entity-patients-group">
+                  <label for="my-entity-patients-input">Patient Census</label>
+                  <input type="number" id="my-entity-patients-input" class="form-input" min="0">
+                </div>
+                <div class="form-group">
+                  <label for="my-entity-staff-input">Staff Present</label>
+                  <input type="number" id="my-entity-staff-input" class="form-input" min="0">
+                </div>
+                <div class="form-group">
+                  <label for="my-entity-status-select">Operational Status</label>
+                  <select id="my-entity-status-select" class="form-input">
+                    <option value="fully operational">fully operational</option>
+                    <option value="near full capacity">near full capacity</option>
+                    <option value="full capacity">full capacity</option>
+                    <option value="over capacity">over capacity</option>
+                    <option value="under maintenance">under maintenance</option>
+                    <option value="closed">closed</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="my-entity-details-input">Status Details / Notices</label>
+                  <textarea id="my-entity-details-input" class="form-input" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn">
+                  <i class="fas fa-save"></i> Save Unit Status
+                </button>
+              </form>
+            </div>
+
+            <!-- Profile Overview -->
+            <div class="card-glass">
+              <h3><i class="fas fa-id-badge"></i> Assigned Entity Telemetry</h3>
+              <div id="my-entity-profile-details" style="font-size: 0.95rem; line-height: 1.8; margin-top: 15px;">
+                <!-- Filled via JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: Admin Panel & Settings (Admins Only) -->
+        <section id="view-admin" class="tab-content">
+          <div class="ward-selection-header">
+            <div>
+              <h2 style="font-size: 1.25rem; font-weight: 600;">System Administrator Control Panel</h2>
+              <p class="text-muted" style="font-size: 0.85rem;">Manage hospital clinical units, configure standard user permission matrix.</p>
+            </div>
+          </div>
+
+          <div class="grid-two-col">
+            <!-- Register Ward or Office & Manage Codes -->
+            <div class="card-glass">
+              <h3><i class="fas fa-plus-circle"></i> Register Ward or Office</h3>
+              <form id="admin-create-entity-form" style="margin-top: 15px;">
+                <div class="form-group">
+                  <label for="entity-name">Name</label>
+                  <input type="text" id="entity-name" class="form-input" placeholder="e.g. Pediatric ICU" required>
+                </div>
+                <div class="form-group">
+                  <label for="entity-class">Type</label>
+                  <select id="entity-class" class="form-input">
+                    <option value="ward">Clinical</option>
+                    <option value="office">Office</option>
+                  </select>
+                </div>
+                <div id="entity-ward-only-inputs" class="form-group">
+                  <label for="entity-capacity">Bed Capacity</label>
+                  <input type="number" id="entity-capacity" class="form-input" value="10" min="1" max="100">
+                </div>
+                <button type="submit" class="btn"><i class="fas fa-check"></i> Register Unit</button>
+              </form>
+
+              <!-- Dynamic Emergency Code Adder for Admin -->
+              <h3 style="margin-top: 25px;"><i class="fas fa-shield-halved"></i> Manage Emergency Code Statuses</h3>
+              <form id="admin-create-code-form" style="margin-top: 15px;">
+                <div class="form-group">
+                  <label for="new-emergency-code-name">New Emergency Code Label</label>
+                  <input type="text" id="new-emergency-code-name" class="form-input" placeholder="e.g. Code Yellow" required style="padding-left:14px;">
+                </div>
+                <button type="submit" class="btn"><i class="fas fa-plus"></i> Register Emergency Code</button>
+              </form>
+
+              <h4 style="margin-top: 15px; font-weight: 600;">Current Emergency Codes (Deleteable)</h4>
+              <div id="admin-emergency-codes-list" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+                <!-- Populated dynamically via JS -->
+              </div>
+
+              <h4 style="margin-top: 25px; margin-bottom: 10px; font-weight: 600;">Registered Wards & Offices</h4>
+              <div class="table-container" style="max-height: 250px;">
+                <table class="analytics-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Type</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-entities-list-body">
+                    <!-- Populated via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- User Creation & Permission Manager -->
+            <div class="card-glass">
+              <h3><i class="fas fa-user-plus"></i> Register User Account & Permissions</h3>
+              <form id="admin-create-user-form" style="margin-top: 15px;">
+                <div class="form-group">
+                  <label for="user-fullname">Full Name</label>
+                  <input type="text" id="user-fullname" class="form-input" placeholder="e.g. Dr. Jane Cruz" required>
+                </div>
+                <div class="form-group">
+                  <label for="user-username">Username</label>
+                  <input type="text" id="user-username" class="form-input" placeholder="e.g. jane_cruz" required>
+                </div>
+                <div class="form-group">
+                  <label for="user-password">Password</label>
+                  <input type="password" id="user-password" class="form-input" placeholder="Password" required>
+                </div>
+                <div class="form-group">
+                  <label for="user-entity-select">Assigned Ward or Office</label>
+                  <select id="user-entity-select" class="form-input">
+                    <!-- Filled via JS -->
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label>Assign Functions / Read-Write Data Fields:</label>
+                  <div style="display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 5px;">
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="perm-census" checked> Ward & Bed Census (Access/Edit Assigned Ward)
+                    </label>
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="perm-utilities"> Infrastructure Utilities Status override
+                    </label>
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="perm-supplies"> Supply Chain & Inventory status editor
+                    </label>
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="perm-emergency"> Emergency Code Status editor
+                    </label>
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="perm-temp"> Temperature telemetry override
+                    </label>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn"><i class="fas fa-user-check"></i> Register Account</button>
+              </form>
+
+              <h4 style="margin-top: 25px; margin-bottom: 10px; font-weight: 600;">Registered User Accounts</h4>
+              <div class="table-container" style="max-height: 250px;">
+                <table class="analytics-table">
+                  <thead>
+                    <tr>
+                      <th>Name (Username)</th>
+                      <th>Permissions</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-users-list-body">
+                    <!-- Populated via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- TOAST ALERTS SYSTEM -->
+  <div id="toast-container" class="no-print"></div>
+
+  <!-- Edit Ward / Office Details Modal for Admin -->
+  <div id="edit-entity-modal" class="modal-overlay no-print">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Clinical Unit Settings</h3>
+        <button class="modal-close"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-entity-details-form" style="display: flex; flex-direction: column; gap: 14px;">
+          <input type="hidden" id="edit-entity-id">
+          <input type="hidden" id="edit-entity-type">
+          
+          <div class="form-group">
+            <label>Entity Name</label>
+            <input type="text" id="edit-entity-name" class="form-input" required>
+          </div>
+          
+          <div class="form-group" id="edit-capacity-group">
+            <label>Bed Capacity</label>
+            <input type="number" id="edit-entity-capacity" class="form-input" min="1">
+          </div>
+          
+          <button type="submit" class="btn">Save Configurations</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="./mockData.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
